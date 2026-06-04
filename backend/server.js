@@ -75,6 +75,35 @@ app.post('/api/login', (req,res) =>{
     });
 });
 
+app.post('/api/signup', async (req,res) =>{
+    const { username, password } = req.body;
+
+    if(!username || !password) {
+        return res.status(400).json({ message: 'Username and password are required' });
+    }
+
+    if(password.length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    db.query('SELECT id FROM users WHERE username = ?', [username], async (err,result) =>{
+        if(err) return res.status(500).json({ error: err.message });
+        if(result.length > 0) {
+            return res.status(409).json({ message: 'Username already exists' });
+        }
+
+        const hashedpassword = await bcrypt.hash(password, 10);
+        db.query(
+            'INSERT INTO users (username, password, role) VALUES (?,?,?)',
+            [username, hashedpassword, 'user'],
+            (err) => {
+                if(err) return res.status(500).json({ error: err.message });
+                res.status(201).json({ message: 'Account created' });
+            }
+        );
+    });
+});
+
 
 
 app.get('/api/employees', (req,res) =>{
